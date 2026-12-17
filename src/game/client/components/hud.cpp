@@ -2053,7 +2053,24 @@ void CHud::OnRender()
 		if(g_Config.m_ClShowRecord)
 			RenderRecord();
 	}
+	if(g_Config.m_TcNotifyNoDj && time_get() < m_NoDjNotifyUntil)
+	{
+		const float FontSize = g_Config.m_TcNotifyNoDjSize;
+		const float TextWidth = TextRender()->TextWidth(FontSize, g_Config.m_TcNotifyNoDjText);
+		const float X = std::clamp(m_Width * g_Config.m_TcNotifyNoDjX / 100.0f - TextWidth / 2.0f, 1.0f, m_Width - TextWidth - 1.0f);
+		const float Y = std::clamp(m_Height * g_Config.m_TcNotifyNoDjY / 100.0f, 1.0f, m_Height - FontSize);
+		const float Alpha = std::clamp((float)(m_NoDjNotifyUntil - time_get()) / (time_freq() * 0.15f), 0.0f, 1.0f);
+		TextRender()->TextColor(color_cast<ColorRGBA>(ColorHSLA(g_Config.m_TcNotifyNoDjColor)).WithAlpha(Alpha));
+		TextRender()->Text(X, Y, FontSize, g_Config.m_TcNotifyNoDjText, -1.0f);
+		TextRender()->TextColor(TextRender()->DefaultTextColor());
+	}
+	GameClient()->m_TClient.RenderMentionBubbles(m_Width, m_Height);
 	RenderCursor();
+}
+
+void CHud::NotifyNoDoubleJump()
+{
+	m_NoDjNotifyUntil = time_get() + time_freq() / 2;
 }
 
 void CHud::OnMessage(int MsgType, void *pRawMsg)

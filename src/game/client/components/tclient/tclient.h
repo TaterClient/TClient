@@ -9,9 +9,23 @@
 #include <game/client/component.h>
 
 #include <deque>
+#include <string>
 
 class CTClient : public CComponent
 {
+	struct CMentionBubble
+	{
+		std::string m_Name;
+		std::string m_Text;
+		int m_ClientId;
+		bool m_Team;
+		bool m_Whisper;
+		int64_t m_CreatedAt;
+		int64_t m_LastUpdatedAt;
+		float m_StackOffset;
+	};
+	std::deque<CMentionBubble> m_vMentionBubbles;
+
 	std::deque<vec2> m_aAirRescuePositions[NUM_DUMMIES];
 	void AirRescue();
 	static void ConAirRescue(IConsole::IResult *pResult, void *pUserData);
@@ -60,6 +74,7 @@ public:
 	bool NeedUpdate();
 
 	void RenderMiniVoteHud();
+	void RenderMentionBubbles(float Width, float Height);
 	void RenderCenterLines();
 	void RenderCtfFlag(vec2 Pos, float Alpha);
 

@@ -652,6 +652,19 @@ void CMenus::RenderServerInfo(CUIRect MainView)
 	char aBuf[256];
 	str_format(aBuf, sizeof(aBuf), "%s: %s", Localize("Address"), CurrentServerInfo.m_aAddress);
 	Ui()->DoLabel(&Label, aBuf, FontSizeBody, TEXTALIGN_ML);
+	const float AddressLabelWidth = TextRender()->TextWidth(FontSizeBody, aBuf);
+	const float CopyButtonWidth = FontSizeBody;
+	if(AddressLabelWidth + TextRender()->TextWidth(FontSizeBody, " ") + CopyButtonWidth <= Label.w)
+	{
+		CUIRect CopyButton;
+		Label.VSplitLeft(AddressLabelWidth + TextRender()->TextWidth(FontSizeBody, " "), nullptr, &CopyButton);
+		CopyButton.VSplitLeft(CopyButtonWidth, &CopyButton, nullptr);
+		CopyButton.y += (CopyButton.h - CopyButtonWidth) / 2.0f;
+		CopyButton.h = CopyButtonWidth;
+		static CButtonContainer s_CopyAddressButton;
+		if(Ui()->DoButton_FontIcon(&s_CopyAddressButton, FontIcon::COPY, 0, &CopyButton, BUTTONFLAG_LEFT))
+			Input()->SetClipboardText(CurrentServerInfo.m_aAddress);
+	}
 
 	if(GameClient()->m_Snap.m_pLocalInfo)
 	{

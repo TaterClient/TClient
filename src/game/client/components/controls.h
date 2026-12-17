@@ -42,6 +42,7 @@ public:
 
 	// TClient
 	CNetObj_PlayerInput m_aFastInput[NUM_DUMMIES];
+	int m_aLastJumpInput[NUM_DUMMIES] = {};
 	bool m_FastInputHookAction = false;
 	bool m_FastInputFireAction = false;
 

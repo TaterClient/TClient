@@ -857,6 +857,38 @@ void CMenus::RenderSettingsTClientSettings(CUIRect MainView)
 		Column.HSplitTop(LineSize * 3.0f, nullptr, &Column);
 	}
 
+	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_TcNotifyNoDj, TCLocalize("Show when double jump is unavailable"), &g_Config.m_TcNotifyNoDj, &Column, LineSize);
+	if(g_Config.m_TcNotifyNoDj)
+	{
+		CUIRect NoDjConfig;
+		Column.HSplitTop(LineSize, &NoDjConfig, &Column);
+		NoDjConfig.VSplitMid(&Button, &NoDjConfig);
+		static CLineInput s_NoDjInput(g_Config.m_TcNotifyNoDjText, sizeof(g_Config.m_TcNotifyNoDjText));
+		s_NoDjInput.SetEmptyText(TCLocalize("No dj!"));
+		Ui()->DoEditBox(&s_NoDjInput, &Button, EditBoxFontSize);
+		static CButtonContainer s_NoDjColor;
+		DoLine_ColorPicker(&s_NoDjColor, ColorPickerLineSize, ColorPickerLabelSize, ColorPickerLineSpacing, &NoDjConfig, "", &g_Config.m_TcNotifyNoDjColor, ColorRGBA(1.0f, 1.0f, 1.0f), false);
+		Column.HSplitTop(LineSize, &Button, &Column);
+		Ui()->DoScrollbarOption(&g_Config.m_TcNotifyNoDjX, &g_Config.m_TcNotifyNoDjX, &Button, TCLocalize("Horizontal Position"), 0, 100, &CUi::ms_LinearScrollbarScale, 0, "%");
+		Column.HSplitTop(LineSize, &Button, &Column);
+		Ui()->DoScrollbarOption(&g_Config.m_TcNotifyNoDjY, &g_Config.m_TcNotifyNoDjY, &Button, TCLocalize("Vertical Position"), 0, 100, &CUi::ms_LinearScrollbarScale, 0, "%");
+		Column.HSplitTop(LineSize, &Button, &Column);
+		Ui()->DoScrollbarOption(&g_Config.m_TcNotifyNoDjSize, &g_Config.m_TcNotifyNoDjSize, &Button, TCLocalize("Font Size"), 1, 50);
+	}
+
+	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_TcMentionBubbles, TCLocalize("Show mention bubbles"), &g_Config.m_TcMentionBubbles, &Column, LineSize);
+	if(g_Config.m_TcMentionBubbles)
+	{
+		Column.HSplitTop(LineSize, &Button, &Column);
+		Ui()->DoScrollbarOption(&g_Config.m_TcMentionBubblesSize, &g_Config.m_TcMentionBubblesSize, &Button, TCLocalize("Bubble font size"), 6, 30);
+		Column.HSplitTop(LineSize, &Button, &Column);
+		Ui()->DoScrollbarOption(&g_Config.m_TcMentionBubblesX, &g_Config.m_TcMentionBubblesX, &Button, TCLocalize("Bubble horizontal position"), 0, 100, &CUi::ms_LinearScrollbarScale, 0, "%");
+		Column.HSplitTop(LineSize, &Button, &Column);
+		Ui()->DoScrollbarOption(&g_Config.m_TcMentionBubblesY, &g_Config.m_TcMentionBubblesY, &Button, TCLocalize("Bubble vertical position"), 0, 100, &CUi::ms_LinearScrollbarScale, 0, "%");
+		Column.HSplitTop(LineSize, &Button, &Column);
+		Ui()->DoScrollbarOption(&g_Config.m_TcMentionBubblesDuration, &g_Config.m_TcMentionBubblesDuration, &Button, TCLocalize("Bubble disappear time"), 1, 15, &CUi::ms_LinearScrollbarScale, 0, "s");
+	}
+
 	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_TcShowCenter, TCLocalize("Show screen center lines"), &g_Config.m_TcShowCenter, &Column, LineSize);
 	Column.HSplitTop(LineSize + MarginSmall, &Button, &Column);
 	if(g_Config.m_TcShowCenter)
