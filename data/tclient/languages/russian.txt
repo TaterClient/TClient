@@ -80,6 +80,27 @@ Spectate cursor alpha
 Show when you are the last alive
 == Показывать когда остался последний выживший
 
+Show when double jump is unavailable
+== Показывать, когда двойной прыжок недоступен
+
+No dj!
+== Нет двойного прыжка!
+
+Show mention bubbles
+== Показывать бабблы с упоминаниями
+
+Bubble font size
+== Размер шрифта бабблов
+
+Bubble horizontal position
+== Горизонтальная позиция бабблов
+
+Bubble vertical position
+== Вертикальная позиция бабблов
+
+Bubble disappear time
+== Время показа бабблов
+
 Frozen Tee Display
 == Дисплей замороженных тии
 

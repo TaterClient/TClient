@@ -50,6 +50,7 @@ void CControls::ResetInput(int Dummy)
 	m_aLastData[Dummy].m_Fire &= INPUT_STATE_MASK;
 	m_aLastData[Dummy].m_Jump = 0;
 	m_aInputData[Dummy] = m_aLastData[Dummy];
+	m_aLastJumpInput[Dummy] = 0;
 
 	m_aInputDirectionLeft[Dummy] = 0;
 	m_aInputDirectionRight[Dummy] = 0;
@@ -371,6 +372,20 @@ void CControls::OnRender()
 {
 	if(Client()->State() != IClient::STATE_ONLINE && Client()->State() != IClient::STATE_DEMOPLAYBACK)
 		return;
+
+	const int Dummy = g_Config.m_ClDummy;
+	const int LocalId = GameClient()->m_aLocalIds[Dummy];
+	const int JumpInput = m_aInputData[Dummy].m_Jump;
+	if(JumpInput && !m_aLastJumpInput[Dummy] && LocalId >= 0 && GameClient()->m_Snap.m_pLocalCharacter && !GameClient()->m_Chat.IsActive() && !GameClient()->m_Menus.IsActive())
+	{
+		const CCharacterCore &Character = GameClient()->m_aClients[LocalId].m_Predicted;
+		const bool Grounded = Collision()->IsOnGround(Character.m_Pos, CCharacterCore::PhysicalSize());
+		const bool NoAirJump = Character.m_Jumped & 2 || Character.m_JumpedTotal >= Character.m_Jumps - 1;
+		const bool JustUsedAirJump = Character.m_JumpedTotal > GameClient()->m_PredictedPrevChar.m_JumpedTotal;
+		if(!Grounded && NoAirJump && !JustUsedAirJump && !Character.m_EndlessJump && !Character.m_Super)
+			GameClient()->m_Hud.NotifyNoDoubleJump();
+	}
+	m_aLastJumpInput[Dummy] = JumpInput;
 
 	if(g_Config.m_ClAutoswitchWeaponsOutOfAmmo && !GameClient()->m_GameInfo.m_UnlimitedAmmo && GameClient()->m_Snap.m_pLocalCharacter)
 	{

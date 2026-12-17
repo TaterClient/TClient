@@ -78,6 +78,7 @@ class CHud : public CComponent
 	void RenderPlayerState(int ClientId);
 
 	int m_LastSpectatorCountTick;
+	int64_t m_NoDjNotifyUntil = 0;
 	void RenderSpectatorCount();
 	void RenderDummyActions();
 	void RenderMovementInformation();
@@ -117,6 +118,7 @@ public:
 	void OnRender() override;
 	void OnInit() override;
 	void OnNewSnapshot() override;
+	void NotifyNoDoubleJump();
 
 	// DDRace
 

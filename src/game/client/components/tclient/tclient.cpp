@@ -3,6 +3,7 @@
 #include "data_version.h"
 
 #include <base/log.h>
+#include <base/time.h>
 
 #include <engine/client.h>
 #include <engine/client/enums.h>
@@ -21,6 +22,8 @@
 #include <game/client/ui.h>
 #include <game/localization.h>
 #include <game/version.h>
+
+#include <algorithm>
 
 static constexpr const char *TCLIENT_INFO_URL = "https://update.tclient.app/info.json";
 
@@ -170,6 +173,24 @@ void CTClient::OnMessage(int MsgType, void *pRawMsg)
 
 		if(!PingMessage)
 			return;
+
+		if(g_Config.m_TcMentionBubbles) {
+			char aBubbleText[256];
+			str_utf8_truncate(aBubbleText, sizeof(aBubbleText), pMsg->m_pMessage, 48);
+			bool ShowBubble = true;
+			if(ClientId >= 0) {
+				const auto &Author = GameClient()->m_aClients[ClientId];
+				ShowBubble = !Author.m_ChatIgnore && !Author.m_Foe;
+				ShowBubble &= !g_Config.m_ClShowChatFriends || Author.m_Friend || ClientId == LocalId;
+				ShowBubble &= !g_Config.m_ClShowChatTeamMembersOnly || !GameClient()->IsOtherTeam(ClientId) || GameClient()->m_Teams.Team(LocalId) == TEAM_FLOCK || ClientId == LocalId;
+			}
+			if(ShowBubble) {
+				const int64_t Now = time_get();
+				m_vMentionBubbles.push_back({GameClient()->m_aClients[ClientId].m_aName, aBubbleText, ClientId, pMsg->m_Team == 1, pMsg->m_Team == TEAM_WHISPER_RECV, Now, Now, 0.0f});
+				while(m_vMentionBubbles.size() > 4)
+					m_vMentionBubbles.pop_front();
+			}
+		}
 
 		char aPlayerName[MAX_NAME_LENGTH];
 		str_copy(aPlayerName, GameClient()->m_aClients[ClientId].m_aName, sizeof(aPlayerName));
@@ -558,6 +579,77 @@ void CTClient::OnRender()
 	}
 
 	DoFinishCheck();
+}
+
+void CTClient::RenderMentionBubbles(float Width, float Height)
+{
+	if(!g_Config.m_TcMentionBubbles)
+		return;
+
+	const int64_t Now = time_get();
+	const int64_t Duration = time_freq() * g_Config.m_TcMentionBubblesDuration;
+	while(!m_vMentionBubbles.empty() && Now - m_vMentionBubbles.front().m_CreatedAt >= Duration)
+		m_vMentionBubbles.pop_front();
+
+	const float FontSize = g_Config.m_TcMentionBubblesSize;
+	const float MaxBubbleWidth = Width * 0.62f;
+	const float TeeSize = FontSize * (7.0f / 6.0f);
+	const float BubbleHeight = std::max(FontSize, TeeSize) + 8.0f;
+	const float Gap = 3.0f;
+	const float CenterX = Width * g_Config.m_TcMentionBubblesX / 100.0f;
+	const float AnchorY = Height * g_Config.m_TcMentionBubblesY / 100.0f;
+	const int64_t AnimationDuration = time_freq() / 5;
+	float StackOffset = 0.0f;
+
+	for(size_t i = 0; i < m_vMentionBubbles.size(); i++)
+	{
+		CMentionBubble &Bubble = m_vMentionBubbles[m_vMentionBubbles.size() - 1 - i];
+		const float NameWidth = TextRender()->TextWidth(FontSize, Bubble.m_Name.c_str());
+		const float MessageWidth = TextRender()->TextWidth(FontSize, Bubble.m_Text.c_str());
+		const float TextOffset = g_Config.m_ClChatOld || Bubble.m_ClientId < 0 ? 7.0f : TeeSize + 8.0f;
+		const float BubbleWidth = std::clamp(TextOffset + NameWidth + TextRender()->TextWidth(FontSize, ": ") + MessageWidth + 14.0f, 40.0f, MaxBubbleWidth);
+		const int64_t Age = Now - Bubble.m_CreatedAt;
+		const float DeltaTime = std::clamp((float)(Now - Bubble.m_LastUpdatedAt) / time_freq(), 0.0f, 0.1f);
+		const float TargetOffset = StackOffset + BubbleHeight + Gap;
+		Bubble.m_StackOffset += (TargetOffset - Bubble.m_StackOffset) * std::min(DeltaTime * 12.0f, 1.0f);
+		Bubble.m_LastUpdatedAt = Now;
+		const float Enter = std::clamp((float)Age / AnimationDuration, 0.0f, 1.0f);
+		const float Remaining = std::clamp((float)(Duration - Age) / AnimationDuration, 0.0f, 1.0f);
+		const float Alpha = std::min(Enter, Remaining);
+		const float Y = AnchorY - Bubble.m_StackOffset + (1.0f - Enter) * 8.0f + (1.0f - Remaining) * 6.0f;
+		const float X = CenterX - BubbleWidth / 2.0f;
+		StackOffset = TargetOffset;
+		if(!g_Config.m_ClChatOld)
+			Graphics()->DrawRect(X, Y, BubbleWidth, BubbleHeight, color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClChatBackgroundColor, true)).WithMultipliedAlpha(Alpha), IGraphics::CORNER_ALL, 4.0f);
+
+		float TextX = X + 7.0f;
+		if(!g_Config.m_ClChatOld && Bubble.m_ClientId >= 0)
+		{
+			auto pTeeRenderInfo = GameClient()->CreateManagedTeeRenderInfo(GameClient()->m_aClients[Bubble.m_ClientId]);
+			CTeeRenderInfo &TeeRenderInfo = pTeeRenderInfo->TeeRenderInfo();
+			TeeRenderInfo.m_Size = TeeSize;
+			vec2 OffsetToMid;
+			const CAnimState *pIdleState = CAnimState::GetIdle();
+			CRenderTools::GetRenderTeeOffsetToRenderedTee(pIdleState, &TeeRenderInfo, OffsetToMid);
+			RenderTools()->RenderTee(pIdleState, &TeeRenderInfo, EMOTE_NORMAL, vec2(1, 0.1f), vec2(X + TeeSize / 2.0f + 3.0f, Y + BubbleHeight / 2.0f + OffsetToMid.y), Alpha);
+			TextX = X + TeeSize + 7.0f;
+		}
+
+		ColorRGBA NameColor = Bubble.m_Whisper ? ColorRGBA(1.0f, 0.5f, 0.5f, Alpha) : ColorRGBA(0.8f, 0.8f, 0.8f, Alpha);
+		if(Bubble.m_Team)
+			NameColor = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_ClMessageTeamColor)).WithAlpha(Alpha);
+		else if(Bubble.m_ClientId >= 0 && g_Config.m_ClChatTeamColors && GameClient()->m_Teams.Team(Bubble.m_ClientId))
+			NameColor = GameClient()->GetDDTeamColor(GameClient()->m_Teams.Team(Bubble.m_ClientId), 0.75f).WithAlpha(Alpha);
+		TextRender()->TextColor(NameColor);
+		TextRender()->Text(TextX, Y + 4.0f, FontSize, Bubble.m_Name.c_str());
+		TextX += NameWidth;
+		TextRender()->Text(TextX, Y + 4.0f, FontSize, ": ");
+		TextX += TextRender()->TextWidth(FontSize, ": ");
+		const ColorHSLA MessageColor = Bubble.m_Team ? ColorHSLA(g_Config.m_ClMessageTeamColor) : ColorHSLA(g_Config.m_ClMessageHighlightColor);
+		TextRender()->TextColor(color_cast<ColorRGBA>(MessageColor).WithAlpha(Alpha));
+		TextRender()->Text(TextX, Y + 4.0f, FontSize, Bubble.m_Text.c_str(), std::max(0.0f, X + BubbleWidth - 7.0f - TextX));
+	}
+	TextRender()->TextColor(TextRender()->DefaultTextColor());
 }
 
 bool CTClient::NeedUpdate()
